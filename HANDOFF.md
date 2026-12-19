@@ -15,17 +15,17 @@ iPhone の**連係カメラ（Continuity Camera）**の映像を、Mac のウィ
 
 ## 1. 守ってほしいこと
 
-- **署名は、受け取った人の Apple アカウント（Team）で行う。** このプロジェクトは特定の Mac や Apple アカウントに依存しないように作ってある（2章）。
-- **Team や Bundle ID を変更してもコミットしない（共有しない）。** 変更は手元の Mac だけにとどめる。そうしないと、次に受け取った人の環境で動かなくなる。
+- **署名には、作者の Team ID をプロジェクトに直接設定してある。** ほかの人がビルドするときは、自分の Team に変える（2章）。
+- **ほかの人が Team や Bundle ID を変更した場合は、コミットしない。** 変更は手元の Mac だけにとどめる。
 - `xcuserdata/`、`DerivedData/`、ビルド成果物は共有しない（`.gitignore` で除外してある）。
 - 外部パッケージは使っていない。将来 Node 系のツールを入れる場合は pnpm を使う。
 
-## 2. どの環境にも依存させないための設定
+## 2. 署名と環境の設定
 
 | 項目 | 設定値 | 受け取った側でやること |
 |---|---|---|
-| Team（`DEVELOPMENT_TEAM`） | 空 | 自分の Team を選ぶ。選ばなくても、自分の Mac で動かすだけならそのままでよい |
-| 署名（`CODE_SIGN_IDENTITY`） | `-`（Sign to Run Locally） | Team を選ぶと、自動で Apple Development 署名に変わる |
+| Team（`DEVELOPMENT_TEAM`） | 作者の Team（`2RC344KPBS`） | Signing & Capabilities で自分の Team を選ぶ |
+| 署名（`CODE_SIGN_IDENTITY`） | `Apple Development` | Team を使わない場合は、Team を空にし、`-`（Sign to Run Locally）に変える |
 | Bundle ID | `com.example.MirrorCam` | 自分の識別子に変える（例: `com.<個人の識別子>.MirrorCam`） |
 | スキーム | 共有スキーム（`xcshareddata`） | 不要。開けばすぐにスキームが選ばれている |
 | Info.plist | ビルド設定から自動生成（`GENERATE_INFOPLIST_FILE`） | 不要 |
@@ -43,7 +43,7 @@ MirrorCam/
 ├── HANDOFF.md                         … この文書
 ├── .gitignore
 ├── MirrorCam.xcodeproj/
-│   ├── project.pbxproj                … Team は空。フォルダ同期グループ（Xcode 16 以降の形式）
+│   ├── project.pbxproj                … 作者の Team を設定済み。フォルダ同期グループ（Xcode 16 以降の形式）
 │   └── xcshareddata/xcschemes/        … 共有スキーム
 └── MirrorCam/                         … ソース（フォルダに置いたファイルは自動でターゲットに入る）
     ├── MirrorCamApp.swift             … エントリポイント。ウィンドウ1つと、「表示 → 鏡写し」メニュー
@@ -87,7 +87,7 @@ iPhone 側で「接続解除」を押すと、その iPhone は一覧から消�
 ## 6. 受け取ったらやること
 
 1. `MirrorCam.xcodeproj` を Xcode で開く。
-2. （任意）ターゲット MirrorCam → Signing & Capabilities で、Team に自分のチームを選び、Bundle Identifier を自分のものに変える。
+2. （作者以外）ターゲット MirrorCam → Signing & Capabilities で、Team に自分のチームを選び、Bundle Identifier を自分のものに変える。
 3. ⌘R で実行する。初回はカメラの許可を求められるので「許可」を押す。
 4. iPhone を Mac の近くに置き、7章のチェックリストを確認する。
 
@@ -130,3 +130,4 @@ iPhone 側で「接続解除」を押すと、その iPhone は一覧から消�
 - 2026/12/19 センターフレームの切り替えボタンを追加した。
 - 2026/12/19 最後に選んだカメラを記憶し、次の起動時に優先するようにした。
 - 2026/12/19 v1.0.0 バージョン1とした。
+- 2026/12/19 作者の Team ID をプロジェクトに設定し、Apple Development 署名に変えた。
