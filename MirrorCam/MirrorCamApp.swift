@@ -9,14 +9,14 @@ import SwiftUI
 
 @main
 struct MirrorCamApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var camera = CameraManager()
     @AppStorage(AppSettings.isMirroredKey) private var isMirrored = true
+    @State private var zoom: CGFloat = 1
 
     var body: some Scene {
-        // ウィンドウは1つだけ。閉じてもメニューバーに常駐する。
-        Window("MirrorCam", id: AppSettings.mainWindowID) {
-            ContentView()
+        // ウィンドウは1つだけ。閉じたらアプリも終了する。
+        Window("MirrorCam", id: "main") {
+            ContentView(zoom: $zoom)
                 .environmentObject(camera)
         }
         .defaultSize(width: 960, height: 540)
@@ -25,16 +25,21 @@ struct MirrorCamApp: App {
             CommandGroup(after: .toolbar) {
                 Toggle("鏡写し", isOn: $isMirrored)
                     .keyboardShortcut("m", modifiers: [.command, .shift])
+                Divider()
+                Button("拡大") { zoom = Zoom.clamped(zoom * Zoom.step) }
+                    .keyboardShortcut("+")
+                Button("縮小") { zoom = Zoom.clamped(zoom / Zoom.step) }
+                    .keyboardShortcut("-")
+                Button("等倍") { zoom = 1 }
+                    .keyboardShortcut("0")
+                Divider()
             }
-        }
-
-        MenuBarExtra("MirrorCam", systemImage: "person.crop.circle") {
-            MenuBarMenu()
         }
     }
 }
 
 enum AppSettings {
     static let isMirroredKey = "isMirrored"
-    static let mainWindowID = "main"
+    static let lastSelectedCameraIDKey = "lastSelectedCameraID"
+    static let isCenterStageEnabledKey = "isCenterStageEnabled"
 }

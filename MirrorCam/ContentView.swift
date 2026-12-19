@@ -11,6 +11,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var camera: CameraManager
+    @Binding var zoom: CGFloat
     @AppStorage(AppSettings.isMirroredKey) private var isMirrored = true
 
     var body: some View {
@@ -18,7 +19,9 @@ struct ContentView: View {
             CameraPreview(
                 session: camera.session,
                 isMirrored: isMirrored,
-                configurationRevision: camera.configurationRevision
+                configurationRevision: camera.configurationRevision,
+                videoSize: camera.videoSize,
+                zoom: $zoom
             )
             statusOverlay
         }
@@ -26,7 +29,28 @@ struct ContentView: View {
         .background(.black)
         .toolbar {
             ToolbarItem {
-                Picker("カメラ", selection: $camera.selectedDeviceID) {
+                ControlGroup {
+                    Button { zoom = Zoom.clamped(zoom / Zoom.step) } label: {
+                        Label("縮小", systemImage: "minus.magnifyingglass")
+                    }
+                    .help("縮小（⌘−）")
+                    .disabled(zoom <= Zoom.range.lowerBound)
+                    Button { zoom = 1 } label: {
+                        Text("\(Int((zoom * 100).rounded()))%").monospacedDigit()
+                    }
+                    .help("等倍に戻す（⌘0）")
+                    Button { zoom = Zoom.clamped(zoom * Zoom.step) } label: {
+                        Label("拡大", systemImage: "plus.magnifyingglass")
+                    }
+                    .help("拡大（⌘+）")
+                    .disabled(zoom >= Zoom.range.upperBound)
+                }
+            }
+            ToolbarItem {
+                Picker("カメラ", selection: Binding(
+                    get: { camera.selectedDeviceID },
+                    set: { camera.selectDevice(id: $0) }
+                )) {
                     if camera.devices.isEmpty {
                         Text("カメラなし").tag(String?.none)
                     }
@@ -37,21 +61,26 @@ struct ContentView: View {
                 .disabled(camera.devices.isEmpty)
             }
             ToolbarItem {
+                Toggle(isOn: Binding(
+                    get: { camera.isCenterStageEnabled && camera.isCenterStageSupported },
+                    set: { camera.setCenterStageEnabled($0) }
+                )) {
+                    Label("センターフレーム", systemImage: "person.crop.rectangle")
+                }
+                .help(camera.isCenterStageSupported
+                    ? "センターフレームの切り替え"
+                    : "このカメラはセンターフレームに対応していません")
+                .disabled(!camera.isCenterStageSupported)
+            }
+            ToolbarItem {
                 Toggle(isOn: $isMirrored) {
                     Label("鏡写し", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                 }
                 .help("鏡写しの切り替え（⇧⌘M）")
             }
         }
-        .task {
-            NSApp.setActivationPolicy(.regular)
-            await camera.start()
-        }
-        .onDisappear {
-            // 閉じたらカメラを止め、Dock から消してメニューバーだけに残る。
-            camera.stop()
-            NSApp.setActivationPolicy(.accessory)
-        }
+        .task { await camera.start() }
+        .onDisappear { camera.stop() }
     }
 
     @ViewBuilder
