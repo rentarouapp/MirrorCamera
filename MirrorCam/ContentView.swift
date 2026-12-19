@@ -43,8 +43,15 @@ struct ContentView: View {
                 .help("鏡写しの切り替え（⇧⌘M）")
             }
         }
-        .task { await camera.start() }
-        .onDisappear { camera.stop() }
+        .task {
+            NSApp.setActivationPolicy(.regular)
+            await camera.start()
+        }
+        .onDisappear {
+            // 閉じたらカメラを止め、Dock から消してメニューバーだけに残る。
+            camera.stop()
+            NSApp.setActivationPolicy(.accessory)
+        }
     }
 
     @ViewBuilder

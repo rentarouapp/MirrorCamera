@@ -9,12 +9,13 @@ import SwiftUI
 
 @main
 struct MirrorCamApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var camera = CameraManager()
     @AppStorage(AppSettings.isMirroredKey) private var isMirrored = true
 
     var body: some Scene {
-        // ウィンドウは1つだけ。閉じたらアプリも終了する。
-        Window("MirrorCam", id: "main") {
+        // ウィンドウは1つだけ。閉じてもメニューバーに常駐する。
+        Window("MirrorCam", id: AppSettings.mainWindowID) {
             ContentView()
                 .environmentObject(camera)
         }
@@ -26,9 +27,14 @@ struct MirrorCamApp: App {
                     .keyboardShortcut("m", modifiers: [.command, .shift])
             }
         }
+
+        MenuBarExtra("MirrorCam", systemImage: "person.crop.circle") {
+            MenuBarMenu()
+        }
     }
 }
 
 enum AppSettings {
     static let isMirroredKey = "isMirrored"
+    static let mainWindowID = "main"
 }

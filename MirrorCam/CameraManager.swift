@@ -41,6 +41,8 @@ final class CameraManager: ObservableObject {
     )
     private var devicesObservation: NSKeyValueObservation?
     private var isActive = false
+    /// 開始（再開）後、まだセッションを構成していないかどうか。
+    private var needsConfiguration = false
 
     var selectedDevice: AVCaptureDevice? {
         devices.first { $0.uniqueID == selectedDeviceID }
@@ -49,11 +51,14 @@ final class CameraManager: ObservableObject {
     func start() async {
         guard !isActive else { return }
         isActive = true
+        needsConfiguration = true
 
         guard await Self.requestAccess() else {
             status = .unauthorized
             return
         }
+        // 許可を待つ間にウィンドウが閉じられていたら、何もしない。
+        guard isActive else { return }
 
         devicesObservation = discovery.observe(\.devices, options: [.initial, .new]) { [weak self] discovery, _ in
             let found = discovery.devices
@@ -92,11 +97,15 @@ final class CameraManager: ObservableObject {
                 ?? devices.first
             selectedDeviceID = preferred?.uniqueID
             if preferred == nil { applySelection() }
+        } else if needsConfiguration {
+            // ウィンドウを開き直したとき。前回選んでいたカメラで再開する。
+            applySelection()
         }
     }
 
     private func applySelection() {
         guard isActive else { return }
+        needsConfiguration = false
         guard let device = selectedDevice else {
             status = .noDevice
             let session = session
