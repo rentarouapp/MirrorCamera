@@ -1,0 +1,6 @@
+# Xcode のユーザー固有データとビルド成果物（受け渡しに含めない）
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+.DS_Store
